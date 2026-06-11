@@ -24,7 +24,11 @@ en:
   hint_repo_sync_ssh_key:             "Paste the full contents of your private key file (e.g. ~/.ssh/id_ed25519). The key is stored encrypted."
 
   warning_repo_sync_description_exists:        "This ticket already has a description."
-  warning_repo_sync_description_exists_detail: "If the repository contains a README, choose what to do with it below."
+  warning_repo_sync_description_exists_detail: "Syncing will generate a repository index. Choose what to do with the existing description below."
+
+  label_index_conflict_action: "Existing description – what should happen?"
+  label_index_replace:         "Replace with the repository index"
+  label_index_as_comment:      "Keep existing description – add the index as a comment instead"
 
   notice_repo_sync_success:   "Repository '%{repo}' synced successfully."
   error_repo_sync_failed:     "Repo sync failed: %{message}"

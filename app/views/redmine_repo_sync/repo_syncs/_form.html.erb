@@ -1,4 +1,3 @@
-<%# Description-conflict warning shown before the form when the ticket already has a description. %>
 <% description_exists = @issue.description.present? %>
 
 <% if description_exists %>
@@ -6,7 +5,7 @@
     <strong><%= l(:warning_repo_sync_description_exists,
                   default: 'This ticket already has a description.') %></strong><br>
     <%= l(:warning_repo_sync_description_exists_detail,
-          default: 'If the repository contains a README, choose what to do with it below.') %>
+          default: 'Syncing will generate a repository index. Choose what to do with the existing description below.') %>
   </div>
 <% end %>
 
@@ -98,20 +97,20 @@
       </p>
     </div>
 
-    <%# ── README conflict resolution (only shown when description exists) %>
+    <%# ── Description conflict: only when description already set ────── %>
     <% if description_exists %>
       <div class="repo-sync-conflict-box">
-        <p><strong><%= l(:label_readme_conflict_action, default: 'Existing description – what should happen with the README?') %></strong></p>
+        <p><strong><%= l(:label_index_conflict_action, default: 'Existing description – what should happen?') %></strong></p>
         <p>
           <label>
             <%= radio_button_tag :description_action, 'replace', true, id: 'desc_action_replace' %>
-            <%= l(:label_readme_replace, default: 'Replace description with README content') %>
+            <%= l(:label_index_replace, default: 'Replace with the repository index') %>
           </label>
         </p>
         <p>
           <label>
             <%= radio_button_tag :description_action, 'comment', false, id: 'desc_action_comment' %>
-            <%= l(:label_readme_as_comment, default: 'Keep existing description – add README as a comment instead') %>
+            <%= l(:label_index_as_comment, default: 'Keep existing description – add the index as a comment instead') %>
           </label>
         </p>
       </div>

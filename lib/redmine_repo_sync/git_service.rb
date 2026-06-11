@@ -8,18 +8,21 @@ require 'timeout'
 
 module RedmineRepoSync
   class GitService
-    MAX_FILE_SIZE   = 2 * 1024 * 1024  # 2 MB per file
-    CLONE_TIMEOUT   = 120               # seconds
+    CLONE_TIMEOUT = 120
 
     def initialize(repo_sync)
       @repo_sync = repo_sync
     end
 
-    # Returns :ok on success, or raises.
     def sync!(current_user, description_action: 'replace')
       Dir.mktmpdir('repo_sync_') do |tmpdir|
         clone_repo!(tmpdir)
-        process_files!(tmpdir, current_user, description_action: description_action)
+        branch   = detect_branch(tmpdir)
+        base_url = web_base_url(@repo_sync.url)
+        process_structure!(tmpdir, current_user,
+                           branch:             branch,
+                           base_url:           base_url,
+                           description_action: description_action)
       end
     end
 
@@ -79,7 +82,6 @@ module RedmineRepoSync
     end
 
     def run_clone!(url, dest_dir, env: {})
-      # mktmpdir already creates the dir; git clone needs it absent
       FileUtils.rm_rf(dest_dir)
 
       base_env = {
@@ -104,116 +106,155 @@ module RedmineRepoSync
       raise 'git is not installed or not in PATH'
     end
 
-    # ── File Processing ───────────────────────────────────────────────────────
+    # ── Structure processing ─────────────────────────────────────────────────
 
-    def process_files!(repo_dir, current_user, description_action:)
+    def process_structure!(repo_dir, current_user, branch:, base_url:, description_action:)
       issue     = Issue.find(@repo_sync.issue_id)
       repo_user = @repo_sync.find_repo_user || current_user
 
-      process_root!(repo_dir, issue, current_user, repo_user, description_action: description_action)
-      process_subdirs!(repo_dir, issue, current_user, repo_user)
-    end
+      root_files = find_md_files(repo_dir, recursive: false)
+      subdirs    = md_subdirs(repo_dir)
 
-    def process_root!(repo_dir, issue, current_user, repo_user, description_action:)
-      readme = find_readme(repo_dir)
+      index = build_root_index(base_url, branch, root_files, subdirs, repo_dir)
 
-      if readme
-        content = safe_read(readme)
-
-        if issue.description.present?
-          if description_action == 'comment'
-            add_comment!(issue, repo_user, "**README**\n\n#{content}")
-          else
-            # replace
-            issue.init_journal(current_user,
-                               I18n.t('repo_sync.description_replaced',
-                                      default: 'Description replaced by repository README via Repo Sync.'))
-            issue.description = content
-            issue.save!
-          end
-        else
-          issue.init_journal(current_user,
-                             I18n.t('repo_sync.description_set',
-                                    default: 'Description populated from repository README via Repo Sync.'))
-          issue.description = content
-          issue.save!
-        end
+      if issue.description.present? && description_action == 'comment'
+        add_comment!(issue, repo_user, index)
+      else
+        issue.init_journal(current_user,
+                           I18n.t('repo_sync.description_set',
+                                  default: 'Repository index created via Repo Sync.'))
+        issue.description = index
+        issue.save!
       end
 
-      # Other root .md files → comments
-      other_md_files(repo_dir).each do |file|
-        name    = File.basename(file, '.md')
-        content = safe_read(file)
-        add_comment!(issue, repo_user, "**#{name}**\n\n#{content}")
-      end
-    end
+      subdirs.each do |subdir_name|
+        subdir_path = File.join(repo_dir, subdir_name)
+        md_files    = find_md_files(subdir_path, recursive: true)
+        next if md_files.empty?
 
-    def process_subdirs!(repo_dir, parent_issue, current_user, repo_user)
-      Dir.glob("#{repo_dir}/*/").each do |subdir|
-        next unless File.directory?(subdir)
-        name = File.basename(subdir)
-        next if name.start_with?('.') || name == '.git'
-
-        all_md = Dir.glob("#{subdir}**/*.md", File::FNM_CASEFOLD)
-                     .select { |f| File.file?(f) }
-                     .sort
-        next if all_md.empty?
-
-        readme      = all_md.find { |f| File.basename(f) =~ /\Areadme\.md\z/i }
-        description = readme ? safe_read(readme) : ''
-        other_md    = all_md.reject { |f| File.basename(f) =~ /\Areadme\.md\z/i }
+        sub_desc = build_subdir_index(base_url, branch, subdir_name, md_files, repo_dir)
 
         sub_issue = Issue.new(
-          project:     parent_issue.project,
-          tracker:     parent_issue.tracker,
-          subject:     name.truncate(255),
-          description: description,
+          project:     issue.project,
+          tracker:     issue.tracker,
+          subject:     subdir_name.truncate(255),
+          description: sub_desc,
           author:      current_user,
-          status:      parent_issue.status,
-          priority:    parent_issue.priority
+          status:      issue.status,
+          priority:    issue.priority
         )
-        sub_issue.parent_id = parent_issue.id
+        sub_issue.parent_id = issue.id
         sub_issue.save!
+      end
+    end
 
-        other_md.each do |file|
-          rel     = file.sub("#{subdir}", '')
-          content = safe_read(file)
-          add_comment!(sub_issue, repo_user, "**#{File.basename(file, '.md')}** (`#{rel}`)\n\n#{content}")
+    # ── Index builders ────────────────────────────────────────────────────────
+
+    def build_root_index(base_url, branch, root_files, subdir_names, repo_dir)
+      lines = []
+
+      repo_label = base_url.present? ? "[#{@repo_sync.repo_name}](#{base_url})" : @repo_sync.repo_name
+      lines << "**Repository:** #{repo_label}  "
+      lines << "**Branch:** `#{branch}`"
+      lines << ''
+
+      if root_files.any?
+        lines << '**Files:**'
+        root_files.each do |f|
+          rel = rel_path(repo_dir, f)
+          lines << "- #{link_or_path(base_url, branch, rel)}"
+        end
+        lines << ''
+      end
+
+      if subdir_names.any?
+        lines << '**Directories:**'
+        subdir_names.each { |n| lines << "- `#{n}/`" }
+      end
+
+      lines.join("\n")
+    end
+
+    def build_subdir_index(base_url, branch, subdir_name, md_files, repo_dir)
+      lines = ["**Files in `#{subdir_name}/`:**", '']
+      md_files.each do |f|
+        rel          = rel_path(repo_dir, f)
+        display_name = rel.sub(/\A#{Regexp.escape(subdir_name)}\//, '')
+        lines << "- #{link_or_path(base_url, branch, rel, display_name)}"
+      end
+      lines.join("\n")
+    end
+
+    # ── URL helpers ───────────────────────────────────────────────────────────
+
+    # Reads HEAD ref from the shallow clone.
+    def detect_branch(repo_dir)
+      out, _err, status = Open3.capture3('git', '-C', repo_dir, 'rev-parse', '--abbrev-ref', 'HEAD')
+      status.success? ? (out.strip.presence || 'main') : 'main'
+    rescue
+      'main'
+    end
+
+    # Converts any git remote URL to the HTTPS web base URL (no .git suffix,
+    # no credentials).
+    def web_base_url(git_url)
+      url = git_url.to_s.strip
+      # SSH form: git@github.com:user/repo.git  or  user@host:path/repo.git
+      if url.match(/\A[\w][\w.-]*@([^:]+):(.+)\z/)
+        host = Regexp.last_match(1)
+        path = Regexp.last_match(2).sub(/\.git\z/, '')
+        "https://#{host}/#{path}"
+      else
+        begin
+          uri          = URI.parse(url)
+          uri.user     = nil
+          uri.password = nil
+          uri.path     = uri.path.to_s.sub(/\.git\z/, '')
+          uri.to_s
+        rescue URI::InvalidURIError
+          ''
         end
       end
     end
 
-    # ── Helpers ───────────────────────────────────────────────────────────────
-
-    def find_readme(dir)
-      Dir.glob("#{dir}/README.md", File::FNM_CASEFOLD)
-         .select { |f| File.file?(f) }
-         .first
+    # Returns the URL to a specific file in the web UI.
+    # GitLab uses /-/blob/, GitHub/Gitea/Forgejo use /blob/.
+    def file_web_url(base_url, branch, relative_path)
+      return '' if base_url.blank?
+      blob = base_url =~ /gitlab/i ? '/-/blob/' : '/blob/'
+      "#{base_url}#{blob}#{branch}/#{relative_path}"
     end
 
-    def other_md_files(dir)
-      Dir.glob("#{dir}/*.md", File::FNM_CASEFOLD)
+    # Returns a Markdown link for the file, or a plain inline-code path as
+    # fallback when no base URL is available.
+    def link_or_path(base_url, branch, relative_path, display_name = nil)
+      label = display_name.presence || File.basename(relative_path)
+      url   = file_web_url(base_url, branch, relative_path)
+      url.present? ? "[#{label}](#{url})" : "`#{relative_path}`"
+    end
+
+    def rel_path(repo_dir, absolute_path)
+      absolute_path.sub("#{repo_dir}/", '')
+    end
+
+    # ── File finders ──────────────────────────────────────────────────────────
+
+    def find_md_files(dir, recursive: false)
+      pattern = recursive ? "#{dir}/**/*.md" : "#{dir}/*.md"
+      Dir.glob(pattern, File::FNM_CASEFOLD)
          .select { |f| File.file?(f) }
-         .reject { |f| File.basename(f) =~ /\Areadme\.md\z/i }
          .sort
     end
 
-    def safe_read(path)
-      size = File.size(path) rescue 0
-      return "[File too large to import (>#{MAX_FILE_SIZE / 1024}KB)]" if size > MAX_FILE_SIZE
-
-      raw = File.read(path, encoding: 'utf-8', invalid: :replace, undef: :replace)
-      strip_supplementary(raw)
-    rescue Errno::ENOENT, Errno::EACCES => e
-      "[Error reading file: #{e.message}]"
-    end
-
-    # MySQL `utf8` columns only support the Basic Multilingual Plane (U+0000–U+FFFF).
-    # Characters above U+FFFF (emoji, supplementary symbols) are 4-byte sequences that
-    # MySQL rejects with "Incorrect string value". Replace them with [U+XXXXX] so the
-    # text stays readable without requiring a db charset change to utf8mb4.
-    def strip_supplementary(str)
-      str.gsub(/[\u{10000}-\u{10FFFF}]/) { |ch| "[U+#{ch.ord.to_s(16).upcase}]" }
+    # Returns subdirectory names (one level deep) that contain at least one
+    # .md file somewhere underneath them.
+    def md_subdirs(repo_dir)
+      Dir.glob("#{repo_dir}/*/")
+         .select { |d| File.directory?(d) }
+         .map    { |d| File.basename(d) }
+         .reject { |n| n.start_with?('.') || n == '.git' }
+         .select { |n| find_md_files(File.join(repo_dir, n), recursive: true).any? }
+         .sort
     end
 
     def add_comment!(issue, user, notes)
