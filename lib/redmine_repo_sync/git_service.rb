@@ -202,9 +202,18 @@ module RedmineRepoSync
       size = File.size(path) rescue 0
       return "[File too large to import (>#{MAX_FILE_SIZE / 1024}KB)]" if size > MAX_FILE_SIZE
 
-      File.read(path, encoding: 'utf-8', invalid: :replace, undef: :replace)
+      raw = File.read(path, encoding: 'utf-8', invalid: :replace, undef: :replace)
+      strip_supplementary(raw)
     rescue Errno::ENOENT, Errno::EACCES => e
       "[Error reading file: #{e.message}]"
+    end
+
+    # MySQL `utf8` columns only support the Basic Multilingual Plane (U+0000–U+FFFF).
+    # Characters above U+FFFF (emoji, supplementary symbols) are 4-byte sequences that
+    # MySQL rejects with "Incorrect string value". Replace them with [U+XXXXX] so the
+    # text stays readable without requiring a db charset change to utf8mb4.
+    def strip_supplementary(str)
+      str.gsub(/[\u{10000}-\u{10FFFF}]/) { |ch| "[U+#{ch.ord.to_s(16).upcase}]" }
     end
 
     def add_comment!(issue, user, notes)

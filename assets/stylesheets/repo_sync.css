@@ -89,7 +89,19 @@
   resize: vertical;
 }
 
-.repo-sync-auth-radios label {
+.repo-sync-auth-radios {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.repo-sync-auth-option {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: normal;
+  cursor: pointer;
   white-space: nowrap;
 }
 

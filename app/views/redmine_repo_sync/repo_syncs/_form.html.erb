@@ -41,29 +41,27 @@
     <%# ── Authentication type ─────────────────────────────────────────── %>
     <p>
       <label><%= l(:field_repo_sync_auth_type, default: 'Authentication') %></label>
-      <span class="repo-sync-auth-radios">
-        <label>
+      <div class="repo-sync-auth-radios">
+        <label class="repo-sync-auth-option">
           <%= f.radio_button :auth_type, 'none',
                 data: { 'repo-sync-auth': 'none' },
                 id: 'auth_type_none',
                 checked: @repo_sync.auth_type.blank? || @repo_sync.auth_type == 'none' %>
           <%= l(:label_auth_none, default: 'None (public repo)') %>
         </label>
-        &nbsp;&nbsp;
-        <label>
+        <label class="repo-sync-auth-option">
           <%= f.radio_button :auth_type, 'https',
                 data: { 'repo-sync-auth': 'https' },
                 id: 'auth_type_https' %>
           <%= l(:label_auth_https, default: 'HTTPS – username / password') %>
         </label>
-        &nbsp;&nbsp;
-        <label>
+        <label class="repo-sync-auth-option">
           <%= f.radio_button :auth_type, 'ssh',
                 data: { 'repo-sync-auth': 'ssh' },
                 id: 'auth_type_ssh' %>
           <%= l(:label_auth_ssh, default: 'SSH private key') %>
         </label>
-      </span>
+      </div>
     </p>
 
     <%# ── HTTPS credential fields (hidden unless HTTPS selected) ─────── %>
