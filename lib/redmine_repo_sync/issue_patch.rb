@@ -1,15 +1,13 @@
 module RedmineRepoSync
   module IssuePatch
     def self.apply
-      Issue.include(InstanceMethods) unless Issue < InstanceMethods
-    end
+      return if Issue.method_defined?(:repo_syncs)
 
-    module InstanceMethods
-      def self.included(base)
-        base.has_many :repo_syncs,
-                      class_name: 'RedmineRepoSync::RepoSync',
-                      foreign_key: :issue_id,
-                      dependent: :destroy
+      Issue.class_eval do
+        has_many :repo_syncs,
+                 class_name:  'RedmineRepoSync::RepoSync',
+                 foreign_key: :issue_id,
+                 dependent:   :destroy
       end
     end
   end
