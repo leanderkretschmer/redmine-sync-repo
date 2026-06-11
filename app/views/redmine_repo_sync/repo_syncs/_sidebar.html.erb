@@ -14,7 +14,7 @@
                 new_issue_repo_sync_path(issue_id: _issue.id),
                 class: 'icon icon-add repo-sync-add-btn' %>
 
-    <% syncs = _issue.repo_syncs.order(created_at: :desc) %>
+    <% syncs = RedmineRepoSync::RepoSync.where(issue_id: _issue.id).order(created_at: :desc) %>
     <% if syncs.any? %>
       <ul class="repo-sync-list">
         <% syncs.each do |sync| %>

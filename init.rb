@@ -13,7 +13,3 @@ Redmine::Plugin.register :redmine_repo_sync do
     permission :manage_repo_syncs, { 'redmine_repo_sync/repo_syncs' => [:new, :create] }, require: :member
   end
 end
-
-ActiveSupport::Reloader.to_prepare do
-  RedmineRepoSync::IssuePatch.apply
-end
