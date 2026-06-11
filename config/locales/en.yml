@@ -1,0 +1,38 @@
+en:
+  label_repo_sync:                    "Repo Sync"
+  label_add_repo_sync:                "Add sync repo"
+  label_repo_sync_for_issue:          "For issue"
+  label_auth_none:                    "None (public repo)"
+  label_auth_https:                   "HTTPS – username / password"
+  label_auth_ssh:                     "SSH private key"
+  label_readme_conflict_action:       "Existing description – what should happen with the README?"
+  label_readme_replace:               "Replace description with README content"
+  label_readme_as_comment:            "Keep existing description – add README as a comment instead"
+  label_repo_sync_in_progress:        "Cloning & syncing…"
+
+  field_repo_sync_url:                "Repository URL"
+  field_repo_sync_auth_type:          "Authentication"
+  field_repo_sync_username:           "Username"
+  field_repo_sync_password:           "Password / Token"
+  field_repo_sync_ssh_key:            "SSH Private Key"
+
+  button_add_repo_sync:               "Add sync repo"
+  button_sync_repo:                   "Sync Repository"
+
+  hint_repo_sync_url:                 "HTTPS or SSH URL. Include credentials below if the repository is private."
+  hint_repo_sync_token:               "Use a personal access token for GitHub/GitLab instead of your account password."
+  hint_repo_sync_ssh_key:             "Paste the full contents of your private key file (e.g. ~/.ssh/id_ed25519). The key is stored encrypted."
+
+  warning_repo_sync_description_exists:        "This ticket already has a description."
+  warning_repo_sync_description_exists_detail: "If the repository contains a README, choose what to do with it below."
+
+  notice_repo_sync_success:   "Repository '%{repo}' synced successfully."
+  error_repo_sync_failed:     "Repo sync failed: %{message}"
+
+  repo_sync_status_pending:  "pending"
+  repo_sync_status_syncing:  "syncing"
+  repo_sync_status_synced:   "synced"
+  repo_sync_status_error:    "error"
+
+  project_module_repo_sync:  "Repo Sync"
+  permission_manage_repo_syncs: "Manage repo syncs"

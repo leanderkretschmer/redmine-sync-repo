@@ -1,0 +1,134 @@
+<%# Description-conflict warning shown before the form when the ticket already has a description. %>
+<% description_exists = @issue.description.present? %>
+
+<% if description_exists %>
+  <div class="flash warning repo-sync-conflict-warning">
+    <strong><%= l(:warning_repo_sync_description_exists,
+                  default: 'This ticket already has a description.') %></strong><br>
+    <%= l(:warning_repo_sync_description_exists_detail,
+          default: 'If the repository contains a README, choose what to do with it below.') %>
+  </div>
+<% end %>
+
+<% if @repo_sync.errors.any? %>
+  <div id="errorExplanation">
+    <ul>
+      <% @repo_sync.errors.full_messages.each do |msg| %>
+        <li><%= msg %></li>
+      <% end %>
+    </ul>
+  </div>
+<% end %>
+
+<%= form_with model: @repo_sync,
+              url:   issue_repo_syncs_path(issue_id: @issue.id),
+              local: true,
+              html:  { id: 'repo-sync-form' } do |f| %>
+
+  <div class="box tabular">
+
+    <%# ── Repository URL ──────────────────────────────────────────────── %>
+    <p>
+      <%= f.label :url, l(:field_repo_sync_url, default: 'Repository URL') %><br>
+      <%= f.text_field :url,
+            size:        70,
+            placeholder: 'https://github.com/user/repo.git  or  git@github.com:user/repo.git',
+            required:    true,
+            class:       'repo-sync-url-field' %>
+      <em class="info"><%= l(:hint_repo_sync_url, default: 'HTTPS or SSH URL. Include credentials below if the repository is private.') %></em>
+    </p>
+
+    <%# ── Authentication type ─────────────────────────────────────────── %>
+    <p>
+      <label><%= l(:field_repo_sync_auth_type, default: 'Authentication') %></label>
+      <span class="repo-sync-auth-radios">
+        <label>
+          <%= f.radio_button :auth_type, 'none',
+                data: { 'repo-sync-auth': 'none' },
+                id: 'auth_type_none',
+                checked: @repo_sync.auth_type.blank? || @repo_sync.auth_type == 'none' %>
+          <%= l(:label_auth_none, default: 'None (public repo)') %>
+        </label>
+        &nbsp;&nbsp;
+        <label>
+          <%= f.radio_button :auth_type, 'https',
+                data: { 'repo-sync-auth': 'https' },
+                id: 'auth_type_https' %>
+          <%= l(:label_auth_https, default: 'HTTPS – username / password') %>
+        </label>
+        &nbsp;&nbsp;
+        <label>
+          <%= f.radio_button :auth_type, 'ssh',
+                data: { 'repo-sync-auth': 'ssh' },
+                id: 'auth_type_ssh' %>
+          <%= l(:label_auth_ssh, default: 'SSH private key') %>
+        </label>
+      </span>
+    </p>
+
+    <%# ── HTTPS credential fields (hidden unless HTTPS selected) ─────── %>
+    <div id="repo-sync-https-fields" style="display:none;">
+      <p>
+        <%= f.label :auth_username, l(:field_repo_sync_username, default: 'Username') %><br>
+        <%= f.text_field :auth_username,
+              size:         40,
+              autocomplete: 'username',
+              class:        'repo-sync-username-field' %>
+      </p>
+      <p>
+        <%= f.label :auth_secret, l(:field_repo_sync_password, default: 'Password / Token') %><br>
+        <%= f.password_field :auth_secret,
+              size:         40,
+              autocomplete: 'new-password',
+              id:           'repo_sync_https_secret',
+              class:        'repo-sync-secret-field' %>
+        <em class="info"><%= l(:hint_repo_sync_token, default: 'Use a personal access token for GitHub/GitLab instead of your account password.') %></em>
+      </p>
+    </div>
+
+    <%# ── SSH key field (hidden unless SSH selected) ─────────────────── %>
+    <div id="repo-sync-ssh-fields" style="display:none;">
+      <p>
+        <%= f.label :auth_secret, l(:field_repo_sync_ssh_key, default: 'SSH Private Key') %><br>
+        <%= f.text_area :auth_secret,
+              rows:        10,
+              cols:        68,
+              placeholder: "-----BEGIN OPENSSH PRIVATE KEY-----\n...\n-----END OPENSSH PRIVATE KEY-----",
+              id:          'repo_sync_ssh_secret',
+              class:       'repo-sync-key-field' %>
+        <em class="info"><%= l(:hint_repo_sync_ssh_key, default: 'Paste the full contents of your private key file (e.g. ~/.ssh/id_ed25519). The key is stored encrypted.') %></em>
+      </p>
+    </div>
+
+    <%# ── README conflict resolution (only shown when description exists) %>
+    <% if description_exists %>
+      <div class="repo-sync-conflict-box">
+        <p><strong><%= l(:label_readme_conflict_action, default: 'Existing description – what should happen with the README?') %></strong></p>
+        <p>
+          <label>
+            <%= radio_button_tag :description_action, 'replace', true, id: 'desc_action_replace' %>
+            <%= l(:label_readme_replace, default: 'Replace description with README content') %>
+          </label>
+        </p>
+        <p>
+          <label>
+            <%= radio_button_tag :description_action, 'comment', false, id: 'desc_action_comment' %>
+            <%= l(:label_readme_as_comment, default: 'Keep existing description – add README as a comment instead') %>
+          </label>
+        </p>
+      </div>
+    <% else %>
+      <%= hidden_field_tag :description_action, 'replace' %>
+    <% end %>
+
+  </div><%# /box %>
+
+  <p class="repo-sync-actions">
+    <%= submit_tag l(:button_sync_repo, default: 'Sync Repository'),
+                   class: 'button-positive',
+                   data:  { disable_with: l(:label_repo_sync_in_progress, default: 'Cloning & syncing…') } %>
+    &nbsp;
+    <%= link_to l(:button_cancel), issue_path(@issue) %>
+  </p>
+
+<% end %>

@@ -1,0 +1,38 @@
+<%# Hook partial – rendered by ViewHooks into view_issues_show_details_bottom.
+    Redmine's render_on passes hook context as individual local variables. %>
+<% _issue   = defined?(issue)   ? issue   : (@issue   if defined?(@issue))   %>
+<% _project = defined?(project) ? project : (@project if defined?(@project)) %>
+
+<% if _issue && _project &&
+      _project.module_enabled?(:repo_sync) &&
+      User.current.allowed_to?(:manage_repo_syncs, _project) %>
+
+  <div class="repo-sync-sidebar">
+    <h3 class="repo-sync-heading"><%= l(:label_repo_sync, default: 'Repo Sync') %></h3>
+
+    <%= link_to l(:button_add_repo_sync, default: 'Add sync repo'),
+                new_issue_repo_sync_path(issue_id: _issue.id),
+                class: 'icon icon-add repo-sync-add-btn' %>
+
+    <% syncs = _issue.repo_syncs.order(created_at: :desc) %>
+    <% if syncs.any? %>
+      <ul class="repo-sync-list">
+        <% syncs.each do |sync| %>
+          <li class="repo-sync-item">
+            <span class="repo-sync-name"><%= h(sync.repo_name) %></span>
+            <span class="repo-sync-badge repo-sync-status-<%= sync.status %>">
+              <%= l(:"repo_sync_status_#{sync.status}", default: sync.status) %>
+            </span>
+            <% if sync.last_synced_at %>
+              <span class="repo-sync-date"><%= format_time(sync.last_synced_at) %></span>
+            <% end %>
+            <% if sync.status == 'error' && sync.error_message.present? %>
+              <abbr class="repo-sync-error" title="<%= h(sync.error_message) %>">&#9888;</abbr>
+            <% end %>
+          </li>
+        <% end %>
+      </ul>
+    <% end %>
+  </div>
+
+<% end %>

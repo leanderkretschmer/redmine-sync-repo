@@ -1,0 +1,105 @@
+/* ── Sidebar section ─────────────────────────────────────────────────────── */
+
+.repo-sync-sidebar {
+  margin-top: 1.2em;
+  padding-top: 0.8em;
+  border-top: 1px solid #ddd;
+}
+
+.repo-sync-heading {
+  font-size: 0.85em;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #888;
+  margin: 0 0 0.4em 0;
+}
+
+.repo-sync-add-btn {
+  font-size: 0.85em;
+}
+
+.repo-sync-list {
+  list-style: none;
+  margin: 0.5em 0 0 0;
+  padding: 0;
+}
+
+.repo-sync-item {
+  padding: 3px 0;
+  font-size: 0.82em;
+  line-height: 1.4;
+}
+
+.repo-sync-name {
+  font-weight: bold;
+  margin-right: 4px;
+}
+
+.repo-sync-badge {
+  display: inline-block;
+  padding: 0 5px;
+  border-radius: 3px;
+  font-size: 0.85em;
+  font-weight: bold;
+}
+
+.repo-sync-status-synced  { background: #d4edda; color: #155724; }
+.repo-sync-status-error   { background: #f8d7da; color: #721c24; }
+.repo-sync-status-syncing { background: #fff3cd; color: #856404; }
+.repo-sync-status-pending { background: #e2e3e5; color: #383d41; }
+
+.repo-sync-date {
+  color: #aaa;
+  font-size: 0.85em;
+  margin-left: 4px;
+}
+
+.repo-sync-error {
+  color: #c0392b;
+  margin-left: 4px;
+  cursor: help;
+}
+
+/* ── New/form page ───────────────────────────────────────────────────────── */
+
+.repo-sync-conflict-warning {
+  margin-bottom: 1em;
+}
+
+.repo-sync-conflict-box {
+  background: #fff8e1;
+  border: 1px solid #ffc107;
+  border-radius: 4px;
+  padding: 1em 1.2em;
+  margin: 1em 0;
+}
+
+.repo-sync-conflict-box p {
+  margin: 0.3em 0;
+}
+
+.repo-sync-url-field {
+  font-family: monospace;
+  font-size: 0.9em;
+}
+
+.repo-sync-key-field {
+  font-family: monospace;
+  font-size: 0.78em;
+  resize: vertical;
+}
+
+.repo-sync-auth-radios label {
+  white-space: nowrap;
+}
+
+.repo-sync-actions {
+  margin-top: 1em;
+}
+
+em.info {
+  display: block;
+  color: #888;
+  font-size: 0.85em;
+  margin-top: 2px;
+}
